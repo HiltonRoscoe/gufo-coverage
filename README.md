@@ -1,0 +1,66 @@
+# gUFO coverage vocabulary
+
+Shared vocabulary for a leaf-clause manifest and the coverage registry of each leaf. Version 0.1.0-SNAPSHOT.
+
+Ontology IRI: `https://hiltonroscoe.com/ns/gufo/coverage#`
+
+Prefix: `cov`
+
+Source file: `ontology/gufo-coverage.ttl`. The jar copies that file to `com/hiltonroscoe/gufo/coverage/gufo-coverage.ttl`. Artifact `com.hiltonroscoe.gufo:gufo-coverage`.
+
+The file declares two classes and their properties. It contains no individuals. `Clause` and `ClauseCoverage` are disjoint. The vocabulary specializes no published document, legal, bibliographic, or requirements class.
+
+## Terms
+
+| Local name | Kind |
+|---|---|
+| `Clause` | class |
+| `clauseNumber` | annotation property, no domain |
+| `clauseTitle` | annotation property |
+| `isNormative` | datatype property, range `xsd:boolean` |
+| `parentClause` | annotation property |
+| `owningPhase` | annotation property |
+| `isLeaf` | datatype property, range `xsd:boolean` |
+| `numericLimit` | datatype property, range `xsd:boolean` |
+| `ClauseCoverage` | class |
+| `status` | annotation property |
+| `addressedBy` | annotation property |
+| `shaclValidatedBy` | annotation property |
+| `termEncodedBy` | annotation property |
+| `regexEncodedBy` | annotation property |
+| `nonAxiomatizationRationale` | annotation property |
+
+`clauseNumber` is an annotation property because a domain class carries it and a domain class is not a `Clause`.
+
+`status` is a plain string. The closed set is `encoded`, `shacl-encoded`, `term-encoded`, `regex-encoded`, `not-applicable`, and `recorded`.
+
+- `encoded` uses `addressedBy` and names a term of the specification ontology.
+- `shacl-encoded` uses `shaclValidatedBy` and names a shape.
+- `term-encoded` uses `termEncodedBy` and names a glossary term.
+- `regex-encoded` uses `regexEncodedBy` and names a content-model construct.
+- `not-applicable` is valid only when the leaf has `numericLimit` true.
+- `recorded` has a non-blank `nonAxiomatizationRationale`.
+
+A manifest individual uses the local-name form `Clause-`. A registry individual uses `Coverage-`. Those individuals stay in the specification repository.
+
+## Use from a specification ontology
+
+A reasoned module does not `owl:imports` this ontology. Declare `clauseNumber` in the foundational module at `https://hiltonroscoe.com/ns/gufo/coverage#clauseNumber` and leave `Clause` and `ClauseCoverage` out of the reasoned graph.
+
+The manifest and the registry use the `cov` IRIs. `addressedBy`, `shaclValidatedBy`, `termEncodedBy`, and `regexEncodedBy` point at IRIs in the specification ontology, the shape file, or the glossary.
+
+`CoverageSpec` in `gufo-harness` takes the namespace of these terms. Pass `https://hiltonroscoe.com/ns/gufo/coverage#` once the manifest and the registry use that namespace. Existing specification repositories still declare the same local names in their own namespaces.
+
+Conformance classes stay in the specification ontology. `leafDigest`, `coverageDigest`, and a grove `standard` qualifier stay in the repository that uses them.
+
+## Build
+
+Java 25. OWL API 5.1.20 and HermiT 1.4.5.519 are test dependencies. The jar has no runtime dependency.
+
+```powershell
+.\mvnw.cmd test
+```
+
+## CI
+
+GitHub Actions runs the same gate on every pull request and push to `main` (`gate / gate` is the required check). Local: `.\mvnw.cmd test` — identical to what CI runs.

@@ -1,0 +1,121 @@
+@prefix cov:  <https://hiltonroscoe.com/ns/gufo/coverage#> .
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+@prefix dc:   <http://purl.org/dc/elements/1.1/> .
+@prefix dct:  <http://purl.org/dc/terms/> .
+@prefix vann: <http://purl.org/vocab/vann/> .
+
+# Shared leaf-clause manifest and coverage-registry vocabulary.
+# Classes and properties only. Specification repositories keep the individuals.
+# A reasoned domain module does not owl:imports this file.
+
+<https://hiltonroscoe.com/ns/gufo/coverage#> a owl:Ontology ;
+    rdfs:label "gUFO coverage vocabulary"@en ;
+    dc:title "gUFO coverage vocabulary"@en ;
+    owl:versionInfo "0.1.0-SNAPSHOT" ;
+    dct:created "2026-11-22"^^xsd:date ;
+    vann:preferredNamespacePrefix "cov" ;
+    vann:preferredNamespaceUri "https://hiltonroscoe.com/ns/gufo/coverage#"^^xsd:anyURI ;
+    rdfs:comment """
+        Vocabulary for a leaf-clause manifest and the registry entry of each leaf.
+        Two classes and their properties. No individuals.
+
+        A specification repository uses these IRIs on its own clause and coverage
+        individuals. A reasoned domain module does not owl:imports this ontology:
+        the bookkeeping classes would enter the reasoner. A domain module that
+        annotates a class with a clause number declares clauseNumber locally at
+        this IRI.
+
+        The vocabulary stands on its own. It specializes no document, legal,
+        bibliographic, or requirements class. Conformance stays in the
+        specification ontology. A file digest and a grove's standard qualifier
+        stay in the repository that computes them.
+    """@en .
+
+dc:title a owl:AnnotationProperty .
+dct:created a owl:AnnotationProperty .
+vann:preferredNamespacePrefix a owl:AnnotationProperty .
+vann:preferredNamespaceUri a owl:AnnotationProperty .
+
+# ---------------------------------------------------------------------------
+# Manifest
+# ---------------------------------------------------------------------------
+
+cov:Clause a owl:Class ;
+    rdfs:label "Clause"@en ;
+    rdfs:comment "A numbered clause, annex, or defined-term heading in a manifest. Bookkeeping. The individual's local name in a specification repository has the form Clause-."@en ;
+    owl:disjointWith cov:ClauseCoverage .
+
+cov:clauseNumber a owl:AnnotationProperty ;
+    rdfs:label "clause number"@en ;
+    rdfs:comment "The clause number as a string, such as \"4.96\", \"B.2\", \"NT-1\", or \"sgml:4.35\". Used on a manifest clause, on a coverage entry, and as an annotation on a domain class. No domain, because a domain class is not a Clause. An annotation property only."@en .
+
+cov:clauseTitle a owl:AnnotationProperty ;
+    rdfs:label "clause title"@en ;
+    rdfs:comment "The heading of a manifest clause. A name, not the text of the clause."@en .
+
+cov:isNormative a owl:DatatypeProperty ;
+    rdfs:label "is normative"@en ;
+    rdfs:comment "True when the source specification marks the clause as normative."@en ;
+    rdfs:range xsd:boolean .
+
+cov:parentClause a owl:AnnotationProperty ;
+    rdfs:label "parent clause"@en ;
+    rdfs:comment "The manifest clause that contains this clause. The value is a Clause. Absent on a top-level clause."@en .
+
+cov:owningPhase a owl:AnnotationProperty ;
+    rdfs:label "owning phase"@en ;
+    rdfs:comment "The phase token that owns the clause, such as \"P1\". A leaf with no owning phase is checked only by the global coverage run."@en .
+
+cov:isLeaf a owl:DatatypeProperty ;
+    rdfs:label "is leaf"@en ;
+    rdfs:comment "True when the clause is a leaf of the manifest. The registry has one entry per leaf."@en ;
+    rdfs:range xsd:boolean .
+
+cov:numericLimit a owl:DatatypeProperty ;
+    rdfs:label "numeric limit"@en ;
+    rdfs:comment "True when the leaf states a numeric limit and is not axiomatized as a class. The status not-applicable is valid only on such a leaf."@en ;
+    rdfs:range xsd:boolean .
+
+# ---------------------------------------------------------------------------
+# Registry
+# ---------------------------------------------------------------------------
+
+cov:ClauseCoverage a owl:Class ;
+    rdfs:label "Clause Coverage Entry"@en ;
+    rdfs:comment "One registry row for one manifest leaf. Bookkeeping. The individual's local name in a specification repository has the form Coverage-."@en .
+
+cov:status a owl:AnnotationProperty ;
+    rdfs:label "coverage status"@en ;
+    rdfs:comment """
+        A plain string literal, not an individual.
+        The closed set is encoded, shacl-encoded, term-encoded, regex-encoded, not-applicable, and recorded.
+        encoded uses addressedBy and names a term of the specification ontology.
+        shacl-encoded uses shaclValidatedBy and names a shape.
+        term-encoded uses termEncodedBy and names a glossary term.
+        regex-encoded uses regexEncodedBy and names a content-model construct.
+        not-applicable is valid only when the leaf has numericLimit true.
+        recorded has a non-blank nonAxiomatizationRationale.
+        Any other string is not a status.
+    """@en .
+
+cov:addressedBy a owl:AnnotationProperty ;
+    rdfs:label "addressed by"@en ;
+    rdfs:comment "An IRI in the specification ontology that axiomatizes this leaf. Used when the status is encoded."@en .
+
+cov:shaclValidatedBy a owl:AnnotationProperty ;
+    rdfs:label "shacl validated by"@en ;
+    rdfs:comment "The shape IRI that checks this leaf. Used when the status is shacl-encoded."@en .
+
+cov:termEncodedBy a owl:AnnotationProperty ;
+    rdfs:label "term encoded by"@en ;
+    rdfs:comment "The glossary-term IRI that records this leaf. Used when the status is term-encoded."@en .
+
+cov:regexEncodedBy a owl:AnnotationProperty ;
+    rdfs:label "regex encoded by"@en ;
+    rdfs:comment "The content-model construct IRI that records this leaf. Used when the status is regex-encoded."@en .
+
+cov:nonAxiomatizationRationale a owl:AnnotationProperty ;
+    rdfs:label "non-axiomatization rationale"@en ;
+    rdfs:comment "Original wording for why this leaf is recorded and not axiomatized. Required, and non-blank, when the status is recorded."@en .
