@@ -7,11 +7,14 @@ import org.semanticweb.owlapi.model.AxiomType;
 import org.semanticweb.owlapi.model.IRI;
 import org.semanticweb.owlapi.model.OWLAnnotationProperty;
 import org.semanticweb.owlapi.model.OWLClass;
+import org.semanticweb.owlapi.model.OWLClassAssertionAxiom;
 import org.semanticweb.owlapi.model.OWLDataProperty;
 import org.semanticweb.owlapi.model.OWLDatatype;
 import org.semanticweb.owlapi.model.OWLEntity;
+import org.semanticweb.owlapi.model.OWLNamedIndividual;
 import org.semanticweb.owlapi.model.OWLOntology;
 import org.semanticweb.owlapi.model.OWLOntologyManager;
+import org.semanticweb.owlapi.model.OWLSubClassOfAxiom;
 import org.semanticweb.owlapi.profiles.OWL2DLProfile;
 import org.semanticweb.owlapi.reasoner.OWLReasoner;
 
@@ -30,6 +33,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class CoverageVocabularyTest {
 
     private static final String NS = "https://hiltonroscoe.com/ns/gufo/coverage#";
+    private static final String GUFO = "http://purl.org/nemo/gufo#";
+    private static final IRI ABSTRACT_INDIVIDUAL = IRI.create(GUFO + "AbstractIndividual");
+    private static final IRI ABSTRACT_INDIVIDUAL_TYPE = IRI.create(GUFO + "AbstractIndividualType");
     private static final Path SOURCE = Path.of("ontology/gufo-coverage.ttl");
     private static final String CLOSED_STATUS =
             "The closed set is encoded, shacl-encoded, term-encoded, regex-encoded, not-applicable, and recorded.";
@@ -39,12 +45,15 @@ class CoverageVocabularyTest {
         OWLOntology ontology = load(SOURCE);
 
         assertEquals(NS, ontology.getOntologyID().getOntologyIRI().orElseThrow().toString());
-        assertTrue(ontology.getDirectImportsDocuments().isEmpty());
-        assertTrue(ontology.getIndividualsInSignature().isEmpty());
-        assertEquals(0, ontology.getAxiomCount(AxiomType.CLASS_ASSERTION));
+        assertEquals(Set.of(IRI.create(GUFO)), ontology.getDirectImportsDocuments());
+        assertEquals(
+                Set.of(NS + "Clause", NS + "ClauseCoverage"),
+                ontology.getIndividualsInSignature().stream()
+                        .map(individual -> individual.getIRI().toString())
+                        .collect(Collectors.toCollection(TreeSet::new)));
         assertEquals(0, ontology.getAxiomCount(AxiomType.OBJECT_PROPERTY_ASSERTION));
         assertEquals(0, ontology.getAxiomCount(AxiomType.DATA_PROPERTY_ASSERTION));
-        assertEquals(0, ontology.getAxiomCount(AxiomType.SUBCLASS_OF));
+        assertEquals(2, ontology.getAxiomCount(AxiomType.SUBCLASS_OF));
         assertTrue(ontology.getObjectPropertiesInSignature().isEmpty());
 
         var profile = new OWL2DLProfile().checkOntology(ontology).getViolations().stream()
@@ -77,6 +86,8 @@ class CoverageVocabularyTest {
         OWLClass coverage = dataFactory.getOWLClass(IRI.create(NS + "ClauseCoverage"));
         assertTrue(ontology.getDisjointClassesAxioms(clause).stream()
                 .anyMatch(axiom -> axiom.contains(coverage)));
+        assertAbstractIndividual(ontology, clause);
+        assertAbstractIndividual(ontology, coverage);
 
         OWLAnnotationProperty clauseNumber =
                 dataFactory.getOWLAnnotationProperty(IRI.create(NS + "clauseNumber"));
@@ -112,6 +123,22 @@ class CoverageVocabularyTest {
                 ontology.getOntologyID().getOntologyIRI().orElseThrow(),
                 fromClasspath.getOntologyID().getOntologyIRI().orElseThrow());
         assertEquals(ontology.getAxiomCount(), fromClasspath.getAxiomCount());
+    }
+
+    private static void assertAbstractIndividual(OWLOntology ontology, OWLClass cls) {
+        assertTrue(ontology.getSubClassAxiomsForSubClass(cls).stream()
+                .map(OWLSubClassOfAxiom::getSuperClass)
+                .anyMatch(parent -> parent.isOWLClass()
+                        && ABSTRACT_INDIVIDUAL.equals(parent.asOWLClass().getIRI())),
+                cls.getIRI().toString());
+        OWLNamedIndividual pun = ontology.getOWLOntologyManager().getOWLDataFactory()
+                .getOWLNamedIndividual(cls.getIRI());
+        var stereotypes = ontology.getClassAssertionAxioms(pun).stream()
+                .map(OWLClassAssertionAxiom::getClassExpression)
+                .filter(expression -> expression.isOWLClass())
+                .map(expression -> expression.asOWLClass().getIRI())
+                .collect(Collectors.toCollection(TreeSet::new));
+        assertEquals(Set.of(ABSTRACT_INDIVIDUAL_TYPE), stereotypes, cls.getIRI().toString());
     }
 
     private static OWLOntology load(Path path) throws Exception {
