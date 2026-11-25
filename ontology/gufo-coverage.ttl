@@ -1,4 +1,5 @@
 @prefix cov:  <https://hiltonroscoe.com/ns/gufo/coverage#> .
+@prefix gufo: <http://purl.org/nemo/gufo#> .
 @prefix owl:  <http://www.w3.org/2002/07/owl#> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
@@ -11,6 +12,7 @@
 # A reasoned domain module does not owl:imports this file.
 
 <https://hiltonroscoe.com/ns/gufo/coverage#> a owl:Ontology ;
+    owl:imports <http://purl.org/nemo/gufo#> ;
     rdfs:label "gUFO coverage vocabulary"@en ;
     dc:title "gUFO coverage vocabulary"@en ;
     owl:versionInfo "0.1.0-SNAPSHOT" ;
@@ -19,7 +21,7 @@
     vann:preferredNamespaceUri "https://hiltonroscoe.com/ns/gufo/coverage#"^^xsd:anyURI ;
     rdfs:comment """
         Vocabulary for a leaf-clause manifest and the registry entry of each leaf.
-        Two classes and their properties. No individuals.
+        Two classes and their properties. No manifest or registry individuals.
 
         A specification repository uses these IRIs on its own clause and coverage
         individuals. A reasoned domain module does not owl:imports this ontology:
@@ -27,10 +29,12 @@
         annotates a class with a clause number declares clauseNumber locally at
         this IRI.
 
-        The vocabulary stands on its own. It specializes no document, legal,
-        bibliographic, or requirements class. Conformance stays in the
-        specification ontology. A file digest and a grove's standard qualifier
-        stay in the repository that computes them.
+        Clause and ClauseCoverage are abstract individuals. Each is a
+        gufo:AbstractIndividualType and a subclass of gufo:AbstractIndividual.
+        The vocabulary imports gUFO for that classification. It specializes no
+        document, legal, bibliographic, or requirements class. Conformance stays
+        in the specification ontology. A file digest and a grove's standard
+        qualifier stay in the repository that computes them.
     """@en .
 
 dc:title a owl:AnnotationProperty .
@@ -42,9 +46,10 @@ vann:preferredNamespaceUri a owl:AnnotationProperty .
 # Manifest
 # ---------------------------------------------------------------------------
 
-cov:Clause a owl:Class ;
+cov:Clause a owl:Class , gufo:AbstractIndividualType ;
+    rdfs:subClassOf gufo:AbstractIndividual ;
     rdfs:label "Clause"@en ;
-    rdfs:comment "A numbered clause, annex, or defined-term heading in a manifest. Bookkeeping. The individual's local name in a specification repository has the form Clause-."@en ;
+    rdfs:comment "A numbered clause, annex, or defined-term heading in a manifest. Bookkeeping. An abstract individual: the heading's identity, not the publication that bears it and not a functional part of that publication. The individual's local name in a specification repository has the form Clause-."@en ;
     owl:disjointWith cov:ClauseCoverage .
 
 cov:clauseNumber a owl:AnnotationProperty ;
@@ -82,9 +87,10 @@ cov:numericLimit a owl:DatatypeProperty ;
 # Registry
 # ---------------------------------------------------------------------------
 
-cov:ClauseCoverage a owl:Class ;
+cov:ClauseCoverage a owl:Class , gufo:AbstractIndividualType ;
+    rdfs:subClassOf gufo:AbstractIndividual ;
     rdfs:label "Clause Coverage Entry"@en ;
-    rdfs:comment "One registry row for one manifest leaf. Bookkeeping. The individual's local name in a specification repository has the form Coverage-."@en .
+    rdfs:comment "One registry row for one manifest leaf. Bookkeeping. An abstract individual: the row's identity, not a situation in which the leaf is covered and not a relator that mediates the leaf. The individual's local name in a specification repository has the form Coverage-."@en .
 
 cov:status a owl:AnnotationProperty ;
     rdfs:label "coverage status"@en ;

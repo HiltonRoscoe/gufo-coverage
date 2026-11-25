@@ -8,13 +8,13 @@ Prefix: `cov`
 
 Source file: `ontology/gufo-coverage.ttl`. The jar copies that file to `com/hiltonroscoe/gufo/coverage/gufo-coverage.ttl`. Artifact `com.hiltonroscoe.gufo:gufo-coverage`.
 
-The file declares two classes and their properties. It contains no individuals. `Clause` and `ClauseCoverage` are disjoint. The vocabulary specializes no published document, legal, bibliographic, or requirements class.
+The file declares two classes and their properties. It contains no manifest or registry individuals. `Clause` and `ClauseCoverage` are disjoint abstract individuals: each is a `gufo:AbstractIndividualType` and a subclass of `gufo:AbstractIndividual`. The file imports gUFO for that classification. It specializes no published document, legal, bibliographic, or requirements class.
 
 ## Terms
 
 | Local name | Kind |
 |---|---|
-| `Clause` | class |
+| `Clause` | class, abstract individual |
 | `clauseNumber` | annotation property, no domain |
 | `clauseTitle` | annotation property |
 | `isNormative` | datatype property, range `xsd:boolean` |
@@ -22,7 +22,7 @@ The file declares two classes and their properties. It contains no individuals. 
 | `owningPhase` | annotation property |
 | `isLeaf` | datatype property, range `xsd:boolean` |
 | `numericLimit` | datatype property, range `xsd:boolean` |
-| `ClauseCoverage` | class |
+| `ClauseCoverage` | class, abstract individual |
 | `status` | annotation property |
 | `addressedBy` | annotation property |
 | `shaclValidatedBy` | annotation property |
