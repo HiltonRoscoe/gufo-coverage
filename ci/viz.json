@@ -1,0 +1,6 @@
+{
+  "title": "gufo-coverage",
+  "modules": {
+    "gufo-coverage": "gufo-coverage.ttl"
+  }
+}
