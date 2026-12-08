@@ -25,7 +25,7 @@ jobs:
       contents: read
       pages: write
       id-token: write
-    uses: HiltonRoscoe/gufo-ci/.github/workflows/pages.yml@993b0782fae6e8e766d2ab4c724ea60e76201628
+    uses: HiltonRoscoe/gufo-ci/.github/workflows/pages.yml@d7425e77c2c6b3b9fb08fcd2b42f97aa06fc41ea
     with:
       sha: ${{ github.event_name == 'workflow_dispatch' && github.sha || github.event.workflow_run.head_sha }}
     secrets:
