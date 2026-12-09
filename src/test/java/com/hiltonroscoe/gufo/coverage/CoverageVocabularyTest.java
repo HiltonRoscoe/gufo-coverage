@@ -13,30 +13,40 @@ import org.semanticweb.owlapi.model.OWLDatatype;
 import org.semanticweb.owlapi.model.OWLEntity;
 import org.semanticweb.owlapi.model.OWLNamedIndividual;
 import org.semanticweb.owlapi.model.OWLOntology;
+import org.semanticweb.owlapi.model.OWLOntologyIRIMapper;
 import org.semanticweb.owlapi.model.OWLOntologyManager;
 import org.semanticweb.owlapi.model.OWLSubClassOfAxiom;
 import org.semanticweb.owlapi.profiles.OWL2DLProfile;
 import org.semanticweb.owlapi.reasoner.OWLReasoner;
 
 import java.io.InputStream;
+import java.net.URL;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class CoverageVocabularyTest {
 
     private static final String NS = "https://hiltonroscoe.com/ns/gufo/coverage#";
+    private static final String GUFO_DOCUMENT = "http://purl.org/nemo/gufo";
     private static final String GUFO = "http://purl.org/nemo/gufo#";
+    private static final String GUFO_LICENSE = "https://creativecommons.org/licenses/by/4.0/legalcode";
+    private static final String GUFO_RESOURCE = "/com/hiltonroscoe/gufo/harness/gufo.ttl";
+    private static final Path HARNESS_GUFO = Path.of(
+            "core", "src", "main", "resources", "com", "hiltonroscoe", "gufo", "harness", "gufo.ttl");
     private static final IRI ABSTRACT_INDIVIDUAL = IRI.create(GUFO + "AbstractIndividual");
     private static final IRI ABSTRACT_INDIVIDUAL_TYPE = IRI.create(GUFO + "AbstractIndividualType");
     private static final Path SOURCE = Path.of("ontology/gufo-coverage.ttl");
+    private static Path packagedGufoPath;
     private static final String CLOSED_STATUS =
             "The closed set is encoded, shacl-encoded, term-encoded, regex-encoded, not-applicable, and recorded.";
 
@@ -46,6 +56,7 @@ class CoverageVocabularyTest {
 
         assertEquals(NS, ontology.getOntologyID().getOntologyIRI().orElseThrow().toString());
         assertEquals(Set.of(IRI.create(GUFO)), ontology.getDirectImportsDocuments());
+        assertGufoLoadedFromPackagedFile(ontology);
         assertEquals(
                 Set.of(NS + "Clause", NS + "ClauseCoverage"),
                 ontology.getIndividualsInSignature().stream()
@@ -61,6 +72,7 @@ class CoverageVocabularyTest {
                 .toList();
         assertTrue(profile.isEmpty(), String.join("\n", profile));
 
+        var dataFactory = ontology.getOWLOntologyManager().getOWLDataFactory();
         OWLReasoner reasoner = new ReasonerFactory().createReasoner(ontology);
         try {
             assertTrue(reasoner.isConsistent());
@@ -69,6 +81,9 @@ class CoverageVocabularyTest {
                     .map(c -> c.getIRI().toString())
                     .toList();
             assertTrue(unsatisfiable.isEmpty(), unsatisfiable.toString());
+            OWLClass abstractIndividual = dataFactory.getOWLClass(ABSTRACT_INDIVIDUAL);
+            OWLClass individual = dataFactory.getOWLClass(IRI.create(GUFO + "Individual"));
+            assertTrue(reasoner.getSuperClasses(abstractIndividual, true).containsEntity(individual));
         } finally {
             reasoner.dispose();
         }
@@ -81,7 +96,6 @@ class CoverageVocabularyTest {
         assertEquals(Set.of("isNormative", "isLeaf", "numericLimit"),
                 locals(ontology.getDataPropertiesInSignature()));
 
-        var dataFactory = ontology.getOWLOntologyManager().getOWLDataFactory();
         OWLClass clause = dataFactory.getOWLClass(IRI.create(NS + "Clause"));
         OWLClass coverage = dataFactory.getOWLClass(IRI.create(NS + "ClauseCoverage"));
         assertTrue(ontology.getDisjointClassesAxioms(clause).stream()
@@ -116,13 +130,16 @@ class CoverageVocabularyTest {
         assertArrayEquals(source, packaged);
 
         OWLOntology ontology = load(SOURCE);
-        OWLOntologyManager manager = OWLManager.createOWLOntologyManager();
+        OWLOntologyManager manager = mappedManager();
         OWLOntology fromClasspath = manager.loadOntologyFromOntologyDocument(
                 new java.io.ByteArrayInputStream(packaged));
         assertEquals(
                 ontology.getOntologyID().getOntologyIRI().orElseThrow(),
                 fromClasspath.getOntologyID().getOntologyIRI().orElseThrow());
         assertEquals(ontology.getAxiomCount(), fromClasspath.getAxiomCount());
+        assertEquals(Set.of(IRI.create(GUFO)), fromClasspath.getDirectImportsDocuments());
+        assertGufoLoadedFromPackagedFile(ontology);
+        assertGufoLoadedFromPackagedFile(fromClasspath);
     }
 
     private static void assertAbstractIndividual(OWLOntology ontology, OWLClass cls) {
@@ -142,7 +159,97 @@ class CoverageVocabularyTest {
     }
 
     private static OWLOntology load(Path path) throws Exception {
-        return OWLManager.createOWLOntologyManager().loadOntologyFromOntologyDocument(path.toFile());
+        return mappedManager().loadOntologyFromOntologyDocument(path.toFile());
+    }
+
+    /**
+     * The import IRI stays {@code http://purl.org/nemo/gufo#}. OWL API then
+     * asks for the fragment-less document URL {@code http://purl.org/nemo/gufo}.
+     * Both resolve to the gUFO file packaged in gufo-harness.
+     */
+    private static OWLOntologyManager mappedManager() throws Exception {
+        OWLOntologyManager manager = OWLManager.createOWLOntologyManager();
+        IRI document = IRI.create(packagedGufo().toUri());
+        OWLOntologyIRIMapper mapper = iri -> {
+            String value = iri.getIRIString();
+            if (GUFO_DOCUMENT.equals(value) || GUFO.equals(value)) {
+                return document;
+            }
+            return null;
+        };
+        manager.getIRIMappers().add(mapper);
+        return manager;
+    }
+
+    private static void assertGufoLoadedFromPackagedFile(OWLOntology ontology) throws Exception {
+        OWLOntologyManager manager = ontology.getOWLOntologyManager();
+        IRI expected = IRI.create(packagedGufo().toUri());
+        for (String iri : new String[] {GUFO_DOCUMENT, GUFO}) {
+            IRI mapped = null;
+            for (OWLOntologyIRIMapper mapper : manager.getIRIMappers()) {
+                mapped = mapper.getDocumentIRI(IRI.create(iri));
+                if (mapped != null) {
+                    break;
+                }
+            }
+            assertEquals(expected, mapped, iri);
+        }
+        OWLOntology gufo = manager.getImports(ontology).stream()
+                .filter(imported -> GUFO.equals(
+                        imported.getOntologyID().getOntologyIRI().orElseThrow().toString()))
+                .findFirst()
+                .orElseThrow();
+        IRI document = manager.getOntologyDocumentIRI(gufo);
+        assertEquals("file", document.getScheme(), document.toString());
+        assertFalse(document.getIRIString().contains("purl.org"), document.toString());
+        assertEquals(
+                packagedGufo().toAbsolutePath().normalize(),
+                Path.of(document.toURI()).toAbsolutePath().normalize());
+    }
+
+    private static Path packagedGufo() throws Exception {
+        if (packagedGufoPath == null) {
+            packagedGufoPath = locatePackagedGufo();
+            String text = Files.readString(packagedGufoPath);
+            assertTrue(text.contains("CC BY 4.0"), packagedGufoPath.toString());
+            assertTrue(text.contains(GUFO_LICENSE), packagedGufoPath.toString());
+        }
+        return packagedGufoPath;
+    }
+
+    /**
+     * Prefer a sibling or {@code upstream/gufo-harness} checkout of
+     * {@code core/src/main/resources/com/hiltonroscoe/gufo/harness/gufo.ttl}.
+     * gufo-harness already depends on this artifact. The standalone gate
+     * uses the same bytes from the test classpath.
+     */
+    private static Path locatePackagedGufo() throws Exception {
+        Path cwd = Path.of("").toAbsolutePath();
+        Path[] roots = {
+            cwd.resolve(Path.of("..", "gufo-harness")),
+            cwd.resolve(Path.of("upstream", "gufo-harness"))
+        };
+        for (Path root : roots) {
+            Path candidate = root.resolve(HARNESS_GUFO).normalize();
+            if (Files.isRegularFile(candidate)) {
+                return candidate;
+            }
+        }
+        URL resource = CoverageVocabularyTest.class.getResource(GUFO_RESOURCE);
+        if (resource == null) {
+            throw new IllegalStateException(
+                    "gUFO document is missing from gufo-harness " + HARNESS_GUFO
+                            + " and from the classpath at " + GUFO_RESOURCE);
+        }
+        if ("file".equals(resource.getProtocol())) {
+            return Path.of(resource.toURI());
+        }
+        Path copy = Files.createTempFile("gufo-", ".ttl");
+        copy.toFile().deleteOnExit();
+        try (InputStream in = resource.openStream()) {
+            Files.copy(in, copy, StandardCopyOption.REPLACE_EXISTING);
+        }
+        return copy;
     }
 
     private static Set<String> locals(Set<? extends OWLEntity> entities) {
