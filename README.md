@@ -53,6 +53,14 @@ The manifest and the registry use the `cov` IRIs. `addressedBy`, `shaclValidated
 
 Conformance classes stay in the specification ontology. `leafDigest`, `coverageDigest`, and a grove `standard` qualifier stay in the repository that uses them.
 
+## Event-B
+
+Read with `skills/eventb-spec-reading/SKILL.md` in `gufo-spec-archetype`. The skill formalizes a behavioral sentence of the pinned edition under `references/`. This repository has no `references/` directory and no coverage leaf. The procedure records no clause number. With no clause, it selects no machine.
+
+The only ontology document is `https://hiltonroscoe.com/ns/gufo/coverage#` (`ontology/gufo-coverage.ttl`). Its import closure is that document and gUFO. `cov:Clause` and `cov:ClauseCoverage` are abstract individual types. Each classifies a bookkeeping individual: a clause heading, or one registry row. That classification holds of the individual with no enabling condition and no after-state. Neither class is a `gufo:EventType`. `cov:status` documents the strings `encoded`, `shacl-encoded`, `term-encoded`, `regex-encoded`, `not-applicable`, and `recorded`. The closure contains no `owl:oneOf` of those strings, and the comment names no event that replaces one string with another.
+
+Manifest individuals and registry individuals stay in the specification repository. This repository has no `eventb/` directory, no Camille text, and no Event-B coverage registry. The OWL module is the whole formalization, so this repository generates no proof obligations.
+
 ## Build
 
 Java 25. OWL API 5.1.20 and HermiT 1.4.5.519 are test dependencies. The jar has no runtime dependency.
